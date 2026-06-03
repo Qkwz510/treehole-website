@@ -1,3 +1,29 @@
+
+// ====== Toast 通知系统 ======
+
+function showToast(message, type = 'info') {
+  // 移除已有 toast
+  const existingToast = document.querySelector('.toast');
+  if (existingToast) {
+    existingToast.remove();
+  }
+  
+  // 创建 toast 元素
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  
+  // 触发动画
+  setTimeout(() => toast.classList.add('show'), 10);
+  
+  // 3秒后自动移除
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 400);
+  }, 3000);
+}
+
 // ====== 树洞 - Supabase 版本 ======
 
 const SUPABASE_URL = 'https://awhfnpkltcdxftovhhfa.supabase.co';
@@ -203,14 +229,14 @@ async function submitPost() {
   const tag = document.getElementById('postTag').value;
 
   // 输入验证
-  if (!content) { alert('请输入内容'); return; }
-  if (content.length > 1000) { alert('内容最多1000字符'); return; }
+  if (!content) { showToast('请输入内容', 'error'); return; }
+  if (content.length > 1000) { showToast('内容最多1000字符', 'error'); return; }
   const title = document.getElementById('postTitle')?.value.trim() || '';
-  if (title.length > 100) { alert('标题最多100字符'); return; }
+  if (title.length > 100) { showToast('标题最多100字符', 'error'); return; }
   
   // 限流检查
   if (!checkRateLimit()) {
-    alert('发帖太频繁，请1分钟后再试');
+    showToast('发帖太频繁，请1分钟后再试', 'error');
     return;
   }
   
@@ -241,10 +267,10 @@ async function submitPost() {
 
     loadPosts();
 
-    alert('发布成功！请保存你的管理码：' + (savedPost.admin_code || post.admin_code));
+    showToast('发布成功！请保存你的管理码：' + (savedPost.admin_code || post.admin_code), 'success');
   } catch (e) {
     console.error('发布失败:', e);
-    alert('发布失败，请重试');
+    showToast('发布失败，请重试', 'error');
   }
 }
 
@@ -401,7 +427,7 @@ async function deletePost(id) {
       }
     });
 
-    alert('删除成功');
+    showToast('删除成功', 'success');
     closeModal();
     loadPosts();
     loadTags();
@@ -499,3 +525,18 @@ function escapeHtml(text) {
   div.textContent = text;
   return div.innerHTML;
 }
+
+// ====== 波纹效果初始化 ======
+
+document.addEventListener('DOMContentLoaded', () => {
+  // 为所有按钮添加波纹效果
+  const buttons = document.querySelectorAll('button, .btn, .tag-btn, .like-btn');
+  buttons.forEach(btn => {
+    if (!btn.classList.contains('btn-ripple')) {
+      btn.classList.add('btn-ripple');
+    }
+  });
+  
+  console.log('✅ 波纹效果已初始化');
+});
+
