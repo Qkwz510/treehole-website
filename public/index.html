@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌳 树洞 - 匿名倾诉</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>树洞</h1>
+      <p class="subtitle">有什么烦恼，说出来吧</p>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="搜索帖子..." onkeyup="handleSearch(event)">
+        <button id="searchBtn" onclick="searchPosts()">搜索</button>
+      </div>
+    </header>
+
+    <div class="main-layout">
+      <!-- 左侧：发帖区 + 筛选 -->
+      <div class="left-panel">
+        <div class="post-form">
+          <h2>写下你的心事</h2>
+          <textarea id="postContent" placeholder="在这里写下你的烦恼、压力、或任何想说的话..." maxlength="500"></textarea>
+          <div class="form-footer">
+            <select id="postTag">
+              <option value="生活">🏠 生活</option>
+              <option value="情感">💕 情感</option>
+              <option value="工作">💼 工作</option>
+              <option value="学习">📚 学习</option>
+              <option value="其他">🌟 其他</option>
+            </select>
+            <button id="submitPost" onclick="submitPost()">发布</button>
+          </div>
+          <div id="adminCodeDisplay" class="admin-code" style="display:none;">
+            <p>你的管理码：<strong id="adminCode"></strong></p>
+            <p class="hint">请保存此码，用于删除你的帖子（管理员可用管理员码删除任何帖子）</p>
+          </div>
+        </div>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar">
+          <h3>筛选 & 排序</h3>
+          <div class="filter-buttons">
+            <button class="filter-btn active" onclick="changeSort('latest')">最新</button>
+            <button class="filter-btn" onclick="changeSort('hot')">热门</button>
+          </div>
+          <select id="tagFilter" onchange="filterByTag()">
+            <option value="">全部标签</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 右侧：帖子列表 -->
+      <div class="right-panel">
+        <div id="postsList" class="posts-list">
+          <p class="loading">加载中...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 帖子详情弹窗 -->
+  <div id="postModal" class="modal" style="display:none;">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal()">&times;</span>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

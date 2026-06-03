@@ -1,0 +1,524 @@
+/* 全局样式 - Twitter (X) 风格 */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --primary: #1da1f2;
+  --primary-hover: #1a91da;
+  --bg-primary: #ffffff;
+  --bg-secondary: #f5f8fa;
+  --border-color: #e1e8ed;
+  --text-primary: #14171a;
+  --text-secondary: #657786;
+  --text-tertiary: #aab8c2;
+  --danger: #e0245e;
+  --danger-hover: #c81e4f;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 容器 */
+.container {
+  max-width: 600px;
+  margin: 0 auto;
+  background: var(--bg-primary);
+  min-height: 100vh;
+}
+
+/* 头部 */
+header {
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border-color);
+  padding: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+header h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+  font-size: 0.875rem;
+}
+
+/* 搜索框 */
+.search-box {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#searchInput {
+  flex: 1;
+  padding: 10px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  font-size: 0.875rem;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  transition: all 0.2s;
+}
+
+#searchInput:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--bg-primary);
+  box-shadow: 0 0 0 3px rgba(29, 161, 242, 0.1);
+}
+
+#searchBtn {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 8px 20px;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+#searchBtn:hover {
+  background: var(--primary-hover);
+}
+
+/* 发帖表单 */
+.post-form {
+  border-bottom: 1px solid var(--border-color);
+  padding: 16px;
+}
+
+.post-form h2 {
+  display: none;
+}
+
+#postContent {
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 0;
+  border: none;
+  font-size: 1.125rem;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: none;
+  color: var(--text-primary);
+  background: transparent;
+}
+
+#postContent::placeholder {
+  color: var(--text-tertiary);
+}
+
+#postContent:focus {
+  outline: none;
+}
+
+.form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+#postTag {
+  padding: 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  font-size: 0.875rem;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+#postTag:hover {
+  background: var(--bg-secondary);
+}
+
+#postTag:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+#submitPost {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 8px 24px;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+#submitPost:hover {
+  background: var(--primary-hover);
+}
+
+/* 管理码显示 */
+.admin-code {
+  margin-top: 12px;
+  padding: 12px;
+  background: #fff8e1;
+  border: 1px solid #ffd54f;
+  border-radius: 12px;
+  color: #f57c00;
+  font-size: 0.875rem;
+}
+
+.admin-code strong {
+  font-size: 1rem;
+  letter-spacing: 2px;
+  color: #e65100;
+  font-weight: 700;
+}
+
+.hint {
+  font-size: 0.8rem;
+  margin-top: 4px;
+  opacity: 0.8;
+}
+
+/* 筛选栏 */
+.filter-bar {
+  display: flex;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-primary);
+}
+
+.filter-btn {
+  flex: 1;
+  padding: 16px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-bottom: 3px solid transparent;
+}
+
+.filter-btn:hover {
+  background: rgba(29, 161, 242, 0.1);
+  color: var(--primary);
+}
+
+.filter-btn.active {
+  color: var(--primary);
+  font-weight: 700;
+  border-bottom-color: var(--primary);
+}
+
+/* 帖子列表 */
+.posts-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 帖子卡片 */
+.post-card {
+  border-bottom: 1px solid var(--border-color);
+  padding: 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.post-card:hover {
+  background: var(--bg-secondary);
+}
+
+.post-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.post-tag {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.post-time {
+  color: var(--text-tertiary);
+  font-size: 0.875rem;
+}
+
+.post-content {
+  color: var(--text-primary);
+  line-height: 1.5;
+  font-size: 1rem;
+  margin-bottom: 12px;
+  word-wrap: break-word;
+}
+
+.post-footer {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+}
+
+.like-btn, .reply-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.like-btn:hover {
+  color: var(--danger);
+  background: rgba(224, 36, 94, 0.1);
+}
+
+.like-btn.liked {
+  color: var(--danger);
+}
+
+.reply-count:hover {
+  color: var(--primary);
+  background: rgba(29, 161, 242, 0.1);
+}
+
+/* 加载和空状态 */
+.loading, .no-posts {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  padding: 60px 20px;
+}
+
+/* 弹窗 */
+.modal {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-content {
+  background-color: var(--bg-primary);
+  margin: 0;
+  padding: 0;
+  border-radius: 16px;
+  width: 600px;
+  max-width: 90vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  animation: slideUp 0.3s ease-out;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes slideUp {
+  from { 
+    transform: translate(-50%, -48%);
+    opacity: 0;
+  }
+  to { 
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+}
+
+.close {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.03);
+  z-index: 10;
+}
+
+.close:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+/* 弹窗内的帖子内容 */
+.modal-post-content {
+  padding: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-post-content .post-header {
+  margin-bottom: 12px;
+}
+
+.modal-post-content .post-content {
+  font-size: 1.25rem;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+
+.modal-post-content .post-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* 回复区域 */
+.replies-section {
+  padding: 16px;
+}
+
+.replies-section h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+}
+
+.reply-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.reply-item:last-child {
+  border-bottom: none;
+}
+
+.reply-meta {
+  color: var(--text-tertiary);
+  font-size: 0.875rem;
+  margin-bottom: 4px;
+}
+
+.reply-content {
+  color: var(--text-primary);
+  line-height: 1.5;
+  font-size: 0.95rem;
+}
+
+/* 回复表单 */
+.reply-form {
+  margin-top: 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+#replyContent {
+  flex: 1;
+  padding: 12px 0;
+  border: none;
+  font-size: 1rem;
+  font-family: inherit;
+  resize: none;
+  color: var(--text-primary);
+  background: transparent;
+  min-height: 40px;
+}
+
+#replyContent::placeholder {
+  color: var(--text-tertiary);
+}
+
+#replyContent:focus {
+  outline: none;
+}
+
+#submitReply {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 8px 20px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: background 0.2s;
+}
+
+#submitReply:hover {
+  background: var(--primary-hover);
+}
+
+/* 删除按钮 */
+.delete-btn {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-top: 12px;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.delete-btn:hover {
+  background: var(--danger);
+  color: white;
+}
+
+/* 响应式 */
+@media (max-width: 608px) {
+  .container {
+    padding: 0;
+  }
+  
+  .modal-content {
+    width: 100%;
+    max-width: 100vw;
+    max-height: 100vh;
+    border-radius: 0;
+    position: fixed;
+    top: 0;
+    left: 0;
+    transform: none;
+    animation: slideInRight 0.3s ease-out;
+  }
+  
+  @keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+}

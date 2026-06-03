@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: treehole
+    env: node
+    buildCommand: npm install
+    startCommand: npm start
+    plan: free
+    numInstances: 1
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_CODE
+        value: ADMIN123
