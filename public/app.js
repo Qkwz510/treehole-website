@@ -24,6 +24,57 @@ function showToast(message, type = 'info') {
   }, 3000);
 }
 
+
+// ====== 点赞状态管理 ======
+
+// 从 localStorage 读取已点赞的帖子 ID 列表
+function getLikedPosts() {
+  const liked = localStorage.getItem('likedPosts');
+  return liked ? JSON.parse(liked) : [];
+}
+
+// 保存已点赞的帖子 ID 列表
+function saveLikedPosts(likedArray) {
+  localStorage.setItem('likedPosts', JSON.stringify(likedArray));
+}
+
+// 检查某帖子是否已点赞
+function isPostLiked(postId) {
+  const liked = getLikedPosts();
+  return liked.includes(postId);
+}
+
+// 切换点赞状态（点赞/取消点赞）
+function toggleLike(postId) {
+  let liked = getLikedPosts();
+  const index = liked.indexOf(postId);  
+  
+  if (index === -1) {
+    // 未点赞 -> 添加点赞
+    liked.push(postId);
+    saveLikedPosts(liked);
+    return true; // 返回 true 表示「点赞」
+  } else {
+    // 已点赞 -> 取消点赞
+    liked.splice(index, 1);
+    saveLikedPosts(liked);
+    return false; // 返回 false 表示「取消点赞」
+  }
+}
+
+// 更新点赞按钮 UI 状态
+function updateLikeButton(postId, btnElement) {
+  const liked = isPostLiked(postId);
+  if (liked) {
+    btnElement.classList.add('liked');
+    btnElement.style.color = '#e0245e';
+  } else {
+    btnElement.classList.remove('liked');
+    btnElement.style.color = '';
+  }
+}
+
+
 // ====== 树洞 - Supabase 版本 ======
 
 const SUPABASE_URL = 'https://awhfnpkltcdxftovhhfa.supabase.co';
@@ -158,6 +209,12 @@ async function loadPosts() {
 
     renderPosts(posts, posts.length === 0 ? '还没有帖子，来发第一个吧！' : null);
     loadTagsFromData(posts);
+    // 更新所有点赞按钮状态
+    document.querySelectorAll('[id^="like-btn-"]').forEach(btn => {
+      const postId = btn.id.replace('like-btn-', '');
+      updateLikeButton(postId, btn);
+    });
+
   } catch (e) {
     console.error('加载失败:', e);
     renderPosts([], '加载失败，请刷新重试');
@@ -188,7 +245,7 @@ function createPostCard(post) {
       </div>
       <div class="post-content">${escapeHtml(post.content)}</div>
       <div class="post-footer">
-        <span class="like-btn" onclick="event.stopPropagation(); likePost('${post.id}', this)">
+        <span class="like-btn" id="like-btn-${post.id}" onclick="event.stopPropagation(); likePost('${post.id}', this)">
           ❤️ ${post.likes || 0}
         </span>
         <span class="reply-count" onclick="event.stopPropagation(); openPost('${post.id}')">
@@ -364,7 +421,11 @@ async function likePost(id, btnElement) {
     const post = Array.isArray(posts) ? posts[0] : posts;
     if (!post) return;
 
-    const newLikes = (post.likes || 0) + 1;
+    // 切换点赞状态
+    const isLiking = toggleLike(id);
+    const newLikes = isLiking 
+      ? (post.likes || 0) + 1 
+      : Math.max((post.likes || 0) - 1, 0);
 
     // 更新点赞数
     await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${id}`, {
@@ -378,9 +439,16 @@ async function likePost(id, btnElement) {
       body: JSON.stringify({ likes: newLikes })
     });
 
+    // 更新按钮 UI
     if (btnElement) {
       btnElement.innerHTML = `❤️ ${newLikes}`;
-      btnElement.classList.add('liked');
+      updateLikeButton(id, btnElement);
+      
+      // 添加心跳动画（仅点赞时）
+      if (isLiking) {
+        btnElement.style.animation = 'none';
+        setTimeout(() => btnElement.style.animation = 'heartBeat 0.6s ease-in-out', 10);
+      }
     }
 
     // 刷新当前视图
