@@ -340,7 +340,9 @@ async function deletePost(id) {
     const post = Array.isArray(posts) ? posts[0] : posts;
     if (!post) { alert('帖子不存在'); return; }
 
-    if (post.admin_code !== adminCode) {
+    // 全局管理员码或帖子管理码
+    const GLOBAL_ADMIN_CODE = '266516';
+    if (post.admin_code !== adminCode && adminCode !== GLOBAL_ADMIN_CODE) {
       alert('管理码错误');
       return;
     }
