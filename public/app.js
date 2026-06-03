@@ -175,15 +175,51 @@ function createPostCard(post) {
 
 // ====== 发帖 =====
 
+
+// ====== 输入验证 & 防护 ======
+
+function sanitizeInput(text) {
+  if (!text) return '';
+  return text.replace(/<script[^>]*>.*?<\/script>/gi, '')
+             .replace(/<script[^>]*\/>/gi, '')
+             .replace(/javascript:/gi, '')
+             .trim();
+}
+
+function checkRateLimit() {
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const maxPosts = 3;
+  let posts = JSON.parse(localStorage.getItem('rateLimit') || '[]');
+  posts = posts.filter(t => now - t < windowMs);
+  if (posts.length >= maxPosts) return false;
+  posts.push(now);
+  localStorage.setItem('rateLimit', JSON.stringify(posts));
+  return true;
+}
+
 async function submitPost() {
   const content = document.getElementById('postContent').value.trim();
   const tag = document.getElementById('postTag').value;
 
+  // 输入验证
   if (!content) { alert('请输入内容'); return; }
+  if (content.length > 1000) { alert('内容最多1000字符'); return; }
+  const title = document.getElementById('postTitle')?.value.trim() || '';
+  if (title.length > 100) { alert('标题最多100字符'); return; }
+  
+  // 限流检查
+  if (!checkRateLimit()) {
+    alert('发帖太频繁，请1分钟后再试');
+    return;
+  }
+  
+  // 清理恶意输入
+  const cleanContent = sanitizeInput(content);
 
   const post = {
     id: generateId(),
-    content: content,
+    content: cleanContent,
     tag: tag,
     created_at: new Date().toISOString(),
     likes: 0,
