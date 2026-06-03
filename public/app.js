@@ -1,23 +1,56 @@
-// ====== 树洞 - 纯前端版本 (localStorage) ======
+// ====== 树洞 - Supabase 版本 ======
 
-const STORAGE_KEY = 'treehole_posts';
+const SUPABASE_URL = 'https://awhfnpkltcdxftovhhfa.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_YYnkNSzw8SX7n23UeOY9Ug_0ADW9aOM';
+
 let currentSort = 'latest';
 let currentTag = '';
 let currentSearch = '';
 
-// ====== 数据操作（localStorage）======
+// ====== Supabase 客户端（轻量实现）======
+// 使用 Supabase REST API，无需额外 SDK
 
-function getPosts() {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
-  } catch (e) {
-    return [];
+async function supabaseRequest(table, options = {}) {
+  const { method = 'GET', body, select = '*', filter } = options;
+  let url = `${SUPABASE_URL}/rest/v1/${table}?select=${encodeURIComponent(select)}`;
+
+  if (filter) {
+    Object.entries(filter).forEach(([key, value]) => {
+      url += `&${key}=eq.${encodeURIComponent(value)}`;
+    });
   }
+
+  const headers = {
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+    'Content-Type': 'application/json',
+    'Prefer': method === 'POST' ? 'return=representation' : ''
+  };
+
+  const response = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  
+  if (!response.ok) {
+    const error = await response.text();
+    console.error('Supabase error:', response.status, error);
+    throw new Error(`API 错误: ${response.status}`);
+  }
+
+  if (method === 'DELETE') return true;
+  return response.json();
 }
 
-function savePosts(posts) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+// ====== 数据操作（Supabase）======
+
+async function getPosts() {
+  try {
+    return await supabaseRequest('posts', {
+      select: '*,replies(id,content,created_at)',
+      order: currentSort === 'hot' ? 'likes.desc' : 'created_at.desc'
+    });
+  } catch (e) {
+    console.error('获取帖子失败:', e);
+    return [];
+  }
 }
 
 function generateId() {
@@ -40,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ====== 搜索 =====
 
-function searchPosts() {
+async function searchPosts() {
   const keyword = document.getElementById('searchInput').value.trim();
   if (!keyword) {
     currentSearch = '';
@@ -49,17 +82,30 @@ function searchPosts() {
   }
   currentSearch = keyword;
 
-  const posts = getPosts();
-  const filtered = posts.filter(p =>
-    p.content.toLowerCase().includes(keyword.toLowerCase()) ||
-    p.tag.toLowerCase().includes(keyword.toLowerCase())
-  );
+  try {
+    // Supabase 使用 or + ilike 模糊搜索
+    const url = `${SUPABASE_URL}/rest/v1/posts?select=*,replies(id,content,created_at)&or=(content.ilike.*${encodeURIComponent(keyword)}*,tag.ilike.*${encodeURIComponent(keyword)}*)`;
+    
+    const response = await fetch(url, {
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    });
 
-  if (currentSort === 'hot') {
-    filtered.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+    if (!response.ok) throw new Error('搜索失败');
+    
+    let posts = await response.json();
+
+    if (currentSort === 'hot') {
+      posts.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+    }
+
+    renderPosts(posts, posts.length === 0 ? '没有找到相关帖子' : null);
+  } catch (e) {
+    console.error('搜索失败:', e);
+    renderPosts([], '搜索失败，请重试');
   }
-
-  renderPosts(filtered, filtered.length === 0 ? '没有找到相关帖子' : null);
 }
 
 function handleSearch(event) {
@@ -68,22 +114,28 @@ function handleSearch(event) {
 
 // ====== 加载帖子列表 =====
 
-function loadPosts() {
-  let posts = getPosts();
+async function loadPosts() {
+  try {
+    let posts = await getPosts();
 
-  // 排序
-  if (currentSort === 'hot') {
-    posts.sort((a, b) => (b.likes || 0) - (a.likes || 0));
-  } else {
-    posts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    // 排序
+    if (currentSort === 'hot') {
+      posts.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+    } else {
+      posts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    }
+
+    // 标签筛选
+    if (currentTag) {
+      posts = posts.filter(p => p.tag === currentTag);
+    }
+
+    renderPosts(posts, posts.length === 0 ? '还没有帖子，来发第一个吧！' : null);
+    loadTagsFromData(posts);
+  } catch (e) {
+    console.error('加载失败:', e);
+    renderPosts([], '加载失败，请刷新重试');
   }
-
-  // 标签筛选
-  if (currentTag) {
-    posts = posts.filter(p => p.tag === currentTag);
-  }
-
-  renderPosts(posts, posts.length === 0 ? '还没有帖子，来发第一个吧！' : null);
 }
 
 function renderPosts(posts, emptyMsg) {
@@ -123,7 +175,7 @@ function createPostCard(post) {
 
 // ====== 发帖 =====
 
-function submitPost() {
+async function submitPost() {
   const content = document.getElementById('postContent').value.trim();
   const tag = document.getElementById('postTag').value;
 
@@ -135,60 +187,75 @@ function submitPost() {
     tag: tag,
     created_at: new Date().toISOString(),
     likes: 0,
-    replies: [],
-    adminCode: generateAdminCode()
+    admin_code: generateAdminCode()
   };
 
-  const posts = getPosts();
-  posts.unshift(post);
-  savePosts(posts);
+  try {
+    const result = await supabaseRequest('posts', {
+      method: 'POST',
+      body: post,
+      select: '*'
+    });
 
-  document.getElementById('adminCode').textContent = post.adminCode;
-  document.getElementById('adminCodeDisplay').style.display = 'block';
-  document.getElementById('postContent').value = '';
+    const savedPost = Array.isArray(result) ? result[0] : result;
 
-  loadPosts();
-  loadTags();
+    document.getElementById('adminCode').textContent = savedPost.admin_code || post.admin_code;
+    document.getElementById('adminCodeDisplay').style.display = 'block';
+    document.getElementById('postContent').value = '';
 
-  alert('发布成功！请保存你的管理码：' + post.adminCode);
+    loadPosts();
+
+    alert('发布成功！请保存你的管理码：' + (savedPost.admin_code || post.admin_code));
+  } catch (e) {
+    console.error('发布失败:', e);
+    alert('发布失败，请重试');
+  }
 }
 
 // ====== 帖子详情弹窗 =====
 
-function openPost(id) {
-  const posts = getPosts();
-  const post = posts.find(p => p.id === id);
+async function openPost(id) {
+  try {
+    const posts = await supabaseRequest('posts', {
+      filter: { id: id },
+      select: '*,replies(id,content,created_at)'
+    });
 
-  if (!post) { alert('帖子不存在'); return; }
+    const post = Array.isArray(posts) ? posts[0] : posts;
+    if (!post) { alert('帖子不存在'); return; }
 
-  const modalBody = document.getElementById('modalBody');
-  modalBody.innerHTML = `
-    <div class="modal-post-content">
-      <div class="post-header">
-        <span class="post-tag">${getTagEmoji(post.tag)} ${post.tag}</span>
-        <span class="post-time">${formatTime(post.created_at)}</span>
-      </div>
-      <p style="margin-top: 15px; line-height: 1.8;">${escapeHtml(post.content)}</p>
-      <div class="post-footer" style="margin-top: 15px;">
-        <span>❤️ ${post.likes || 0}</span>
-      </div>
-      <button class="delete-btn" onclick="deletePost('${post.id}')">🗑️ 删除帖子</button>
-    </div>
-
-    <div class="replies-section">
-      <h3>💬 回复 (${post.replies ? post.replies.length : 0})</h3>
-      <div id="repliesList">
-        ${(post.replies || []).map(reply => createReplyHTML(reply)).join('')}
+    const modalBody = document.getElementById('modalBody');
+    modalBody.innerHTML = `
+      <div class="modal-post-content">
+        <div class="post-header">
+          <span class="post-tag">${getTagEmoji(post.tag)} ${post.tag}</span>
+          <span class="post-time">${formatTime(post.created_at)}</span>
+        </div>
+        <p style="margin-top: 15px; line-height: 1.8;">${escapeHtml(post.content)}</p>
+        <div class="post-footer" style="margin-top: 15px;">
+          <span>❤️ ${post.likes || 0}</span>
+        </div>
+        <button class="delete-btn" onclick="deletePost('${post.id}')">🗑️ 删除帖子</button>
       </div>
 
-      <div class="reply-form">
-        <textarea id="replyContent" placeholder="写下你的回复..." rows="3"></textarea>
-        <button id="submitReply" onclick="submitReply('${post.id}')">回复</button>
-      </div>
-    </div>
-  `;
+      <div class="replies-section">
+        <h3>💬 回复 (${post.replies ? post.replies.length : 0})</h3>
+        <div id="repliesList">
+          ${(post.replies || []).map(reply => createReplyHTML(reply)).join('')}
+        </div>
 
-  document.getElementById('postModal').style.display = 'block';
+        <div class="reply-form">
+          <textarea id="replyContent" placeholder="写下你的回复..." rows="3"></textarea>
+          <button id="submitReply" onclick="submitReply('${post.id}')">回复</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('postModal').style.display = 'block';
+  } catch (e) {
+    console.error('打开帖子失败:', e);
+    alert('加载失败，请重试');
+  }
 }
 
 // ====== 回复 =====
@@ -202,66 +269,108 @@ function createReplyHTML(reply) {
   `;
 }
 
-function submitReply(postId) {
+async function submitReply(postId) {
   const content = document.getElementById('replyContent').value.trim();
   if (!content) { alert('请输入回复内容'); return; }
 
-  const posts = getPosts();
-  const post = posts.find(p => p.id === postId);
-  if (!post) { alert('帖子不存在'); return; }
-
-  if (!post.replies) post.replies = [];
-  post.replies.push({
+  const reply = {
     id: generateId(),
     content: content,
-    created_at: new Date().toISOString()
-  });
+    created_at: new Date().toISOString(),
+    post_id: postId
+  };
 
-  savePosts(posts);
-  openPost(postId); // 刷新弹窗
+  try {
+    await supabaseRequest('replies', {
+      method: 'POST',
+      body: reply
+    });
+
+    openPost(postId); // 刷新弹窗
+  } catch (e) {
+    console.error('回复失败:', e);
+    alert('回复失败，请重试');
+  }
 }
 
 // ====== 点赞 =====
 
-function likePost(id, btnElement) {
-  const posts = getPosts();
-  const post = posts.find(p => p.id === id);
-  if (!post) return;
+async function likePost(id, btnElement) {
+  try {
+    // 先获取当前点赞数
+    const posts = await supabaseRequest('posts', { filter: { id: id }, select: 'likes' });
+    const post = Array.isArray(posts) ? posts[0] : posts;
+    if (!post) return;
 
-  post.likes = (post.likes || 0) + 1;
-  savePosts(posts);
+    const newLikes = (post.likes || 0) + 1;
 
-  if (btnElement) {
-    btnElement.innerHTML = `❤️ ${post.likes}`;
-    btnElement.classList.add('liked');
+    // 更新点赞数
+    await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({ likes: newLikes })
+    });
+
+    if (btnElement) {
+      btnElement.innerHTML = `❤️ ${newLikes}`;
+      btnElement.classList.add('liked');
+    }
+
+    // 刷新当前视图
+    if (currentSearch) searchPosts(); else loadPosts();
+  } catch (e) {
+    console.error('点赞失败:', e);
   }
-
-  // 刷新当前视图
-  if (currentSearch) searchPosts(); else loadPosts();
 }
 
 // ====== 删除 =====
 
-function deletePost(id) {
+async function deletePost(id) {
   const adminCode = prompt('请输入管理码：');
   if (!adminCode) return;
 
-  const posts = getPosts();
-  const idx = posts.findIndex(p => p.id === id);
-  if (idx === -1) { alert('帖子不存在'); return; }
+  try {
+    // 验证管理码
+    const posts = await supabaseRequest('posts', { filter: { id: id }, select: 'admin_code' });
+    const post = Array.isArray(posts) ? posts[0] : posts;
+    if (!post) { alert('帖子不存在'); return; }
 
-  if (posts[idx].adminCode !== adminCode) {
-    alert('管理码错误');
-    return;
+    if (post.admin_code !== adminCode) {
+      alert('管理码错误');
+      return;
+    }
+
+    // 先删除关联的回复
+    await fetch(`${SUPABASE_URL}/rest/v1/replies?post_id=eq.${id}`, {
+      method: 'DELETE',
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    });
+
+    // 再删除帖子
+    await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${id}`, {
+      method: 'DELETE',
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    });
+
+    alert('删除成功');
+    closeModal();
+    loadPosts();
+    loadTags();
+  } catch (e) {
+    console.error('删除失败:', e);
+    alert('删除失败，请重试');
   }
-
-  posts.splice(idx, 1);
-  savePosts(posts);
-
-  alert('删除成功');
-  closeModal();
-  loadPosts();
-  loadTags();
 }
 
 // ====== 排序 & 标签筛选 =====
@@ -285,10 +394,18 @@ function filterByTag() {
 
 // ====== 标签列表 =====
 
-function loadTags() {
-  const posts = getPosts();
+async function loadTags() {
+  try {
+    const posts = await supabaseRequest('posts', { select: 'tag' });
+    loadTagsFromData(posts);
+  } catch (e) {
+    console.error('加载标签失败:', e);
+  }
+}
+
+function loadTagsFromData(posts) {
   const tagCount = {};
-  posts.forEach(p => {
+  (posts || []).forEach(p => {
     tagCount[p.tag] = (tagCount[p.tag] || 0) + 1;
   });
 
